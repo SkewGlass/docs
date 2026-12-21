@@ -4,7 +4,7 @@
 <style>
 body{margin:auto;max-width:48rem;padding:2rem 6%;font:1.1rem/1.6 system-ui;color:#162e43;background:#f7faf9}header{border-bottom:2px solid #08756b;padding-bottom:1rem}a{color:#00675e;text-underline-offset:.2em}h1{font-size:clamp(2rem,7vw,4rem);line-height:1.1;letter-spacing:-.04em;margin:.6em 0 .3em}h2{margin:2rem 0 .4rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#102d41;color:#ddfff6;padding:1.2rem;border-radius:.6rem}code{overflow-wrap:anywhere}dt{font-weight:bold}dd{margin:0 0 1rem}strong{color:#80500a}
 </style>
-<header><a href="https://github.com/ClockHarbor/clockharbor">View source on GitHub</a> · Alpha preview
+<header><a href="https://github.com/ClockHarbor/clockharbor">View source on GitHub</a> · 0.3.0-alpha.1
 <h1>ClockHarbor</h1><p>Check which time source Chrony trusts, compare recent replies and inspect an hour of clock offsets. The dashboard reads the clock without changing it.</p></header>
 <main><h2>Start on your machine</h2>
 <p>Use Docker with Compose, Git, an available UDP port 123 and outbound DNS and NTP. Run these commands on a test host.</p>
@@ -14,6 +14,14 @@ docker compose build collector
 docker compose up -d</code></pre>
 <p>Open <a href="http://127.0.0.1:8787">the local dashboard</a> on the same machine. Allow a minute for source selection.</p>
 <p><strong>Keep the default loopback bindings.</strong> The dashboard has no login and displays source addresses. For shared access use authenticated HTTPS and restrict UDP 123 to trusted clients.</p>
+<h2>Verify time with the trusted profile</h2>
+<p>The basic demo uses ordinary NTP. To use the optional profile, stop the demo with <code>docker compose down</code>, then start the following commands in the checkout. Use Python 3.9 or newer on the host. The last command needs Docker privileges and runs until you interrupt it.</p>
+<pre><code>docker compose -f compose.yaml -f compose.trusted.yaml up -d
+python3 trust.py --container "$(docker compose -f compose.yaml -f compose.trusted.yaml ps -q ntp)"</code></pre>
+<p>Allow outbound TCP 4460 and negotiated UDP time ports. Four providers use Network Time Security. CESNET supplies a separate comparison and cannot set the clock. The local service still answers ordinary NTP clients.</p>
+<p>Look for <b>Time integrity</b>. The observer verifies packet authentication, compares the physical host with the service and flags conflicting sources. During startup the error bound can exceed the budget while Chrony learns the clock frequency. Let the measurements settle before interpreting holdover.</p>
+<p>Holdover estimates how long drift could stay within your budget after replies stop. It depends on oscillator stability. A healthy server cannot prove that individual devices are synchronized. See <a href="https://github.com/ClockHarbor/clockharbor#trusted-time-preview--030-alpha1">observer options and private ntfy alerts</a>.</p>
+<p>Stop the observer with Ctrl+C, then run <code>docker compose -f compose.yaml -f compose.trusted.yaml down</code> to stop this profile.</p>
 <h2>Read the dashboard</h2>
 <dl><dt>Selected source</dt><dd>Chrony chooses a reference from the available sources. Check the sample time before interpreting the readings.</dd>
 <dt>Reach</dt><dd>377 means all eight recent polls received replies. A lower value can also occur during startup. Check the individual polls before diagnosing a failure.</dd>
